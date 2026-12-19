@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="TicketBooking.Bootstrap/TicketBooking.Bootstrap.csproj" />
+  <Project Path="TicketBooking.Domain.Api/TicketBooking.Domain.Api.csproj" Id="059cc7eb-5d6c-4979-95d9-92e4edbba8d4" />
   <Project Path="TicketBooking.Tests.Integration/TicketBooking.Tests.Integration.csproj" Id="9295f4b6-503a-4455-9f24-78789c56e88d" />
 </Solution>
