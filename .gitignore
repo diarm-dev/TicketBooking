@@ -1,0 +1,13 @@
+## Visual Studio / .NET
+.vs/
+bin/
+obj/
+*.user
+*.suo
+TestResults/
+
+## SQLite dhe audit log
+*.db
+*.db-shm
+*.db-wal
+audit.log

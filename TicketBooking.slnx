@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="TicketBooking.Bootstrap/TicketBooking.Bootstrap.csproj" />
+  <Project Path="TicketBooking.Tests.Integration/TicketBooking.Tests.Integration.csproj" Id="9295f4b6-503a-4455-9f24-78789c56e88d" />
+</Solution>

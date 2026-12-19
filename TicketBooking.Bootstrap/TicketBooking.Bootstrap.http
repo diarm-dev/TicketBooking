@@ -1,0 +1,6 @@
+@TicketBooking.Bootstrap_HostAddress = http://localhost:5265
+
+GET {{TicketBooking.Bootstrap_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
