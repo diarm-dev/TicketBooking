@@ -1,5 +1,10 @@
 <Solution>
+  <Project Path="TicketBooking.Adapters.Infrastructure/TicketBooking.Adapters.Infrastructure.csproj" Id="bb4e8f73-025b-472a-b056-88d79acf26e0" />
+  <Project Path="TicketBooking.Adapters.Persistence/TicketBooking.Adapters.Persistence.csproj" Id="5b9fa28f-3f76-4ea0-9455-9222c7f55589" />
+  <Project Path="TicketBooking.Adapters.Rest/TicketBooking.Adapters.Rest.csproj" Id="6219201a-a42e-4f36-a40a-cf4a42227b68" />
   <Project Path="TicketBooking.Bootstrap/TicketBooking.Bootstrap.csproj" />
   <Project Path="TicketBooking.Domain.Api/TicketBooking.Domain.Api.csproj" Id="059cc7eb-5d6c-4979-95d9-92e4edbba8d4" />
+  <Project Path="TicketBooking.Domain/TicketBooking.Domain.csproj" Id="f01a1152-2295-4f9f-80b6-94a89ad6db11" />
   <Project Path="TicketBooking.Tests.Integration/TicketBooking.Tests.Integration.csproj" Id="9295f4b6-503a-4455-9f24-78789c56e88d" />
+  <Project Path="TicketBooking.Tests.Unit/TicketBooking.Tests.Unit.csproj" Id="bd5a726f-2c7d-4693-a722-caa0634fc1b4" />
 </Solution>
