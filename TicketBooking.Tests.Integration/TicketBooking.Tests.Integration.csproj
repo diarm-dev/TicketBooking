@@ -18,6 +18,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\TicketBooking.Adapters.Infrastructure\TicketBooking.Adapters.Infrastructure.csproj" />
+    <ProjectReference Include="..\TicketBooking.Adapters.Persistence\TicketBooking.Adapters.Persistence.csproj" />
     <ProjectReference Include="..\TicketBooking.Bootstrap\TicketBooking.Bootstrap.csproj" />
   </ItemGroup>
 
