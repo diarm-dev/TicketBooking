@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --color-night: #080b14;
+  --color-deep: #101625;
+  --color-card: #151c2e;
+  --color-raised: #1d2640;
+  --color-line: #27314c;
+  --color-accent: #7c3aed;
+  --color-accent-hover: #8b4ff2;
+  --color-lilac: #b79dfb;
+  --color-cyan-brand: #22d3ee;
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-bad: #ef4444;
+  --color-ink: #f8fafc;
+  --color-muted: #94a3b8;
+  --color-seat-standard: #2563eb;
+  --color-seat-vip: #eab308;
+  --color-seat-reserved: #c2410c;
+  --color-seat-sold: #566378;
+  --radius-card: 18px;
+  /* No forwards fill: a lasting transform would break the fixed bar on the seat page. */
+  --animate-page: page-in 0.35s ease-out backwards;
+  --animate-pop: pop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-draw: draw 0.5s 0.25s ease-out both;
+
+  @keyframes page-in {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.6); }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 30; }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-night);
+    color: var(--color-ink);
+    color-scheme: dark;
+  }
+  body { @apply min-h-dvh font-sans text-base leading-relaxed antialiased; }
+  h1, h2, h3 { @apply text-balance; }
+  button, [role='button'], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-cyan-brand); outline-offset: 3px; }
+  dialog::backdrop { background: rgb(4 6 12 / 0.75); }
+}
+
+@utility shell { @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6; }
+@utility panel { @apply rounded-card border border-line bg-card; }
+@utility field {
+  @apply h-12 w-full rounded-xl border border-line bg-deep px-4 text-ink placeholder:text-muted/70 transition-colors hover:border-muted/50 focus:border-lilac;
+  &[aria-invalid='true'] { border-color: var(--color-bad); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html { background: #fff; color-scheme: light; }
+  main { animation: none; }
+  .print-ticket {
+    break-inside: avoid;
+    grid-template-columns: 1fr 230px;
+    border: 1px solid #c4cad6;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .ticket-notch { display: none; }
+}
