@@ -79,5 +79,6 @@
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  .ticket-notch { display: none; }
+  .ticket-notch,
+  [data-sonner-toaster] { display: none; }
 }
