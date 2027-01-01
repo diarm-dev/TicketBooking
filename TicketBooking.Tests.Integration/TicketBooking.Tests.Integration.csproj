@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TicketBooking.Bootstrap\TicketBooking.Bootstrap.csproj" />
+    <ProjectReference Include="..\TicketBooking.Adapters.Rest\TicketBooking.Adapters.Rest.csproj" />
   </ItemGroup>
 
   <ItemGroup>
