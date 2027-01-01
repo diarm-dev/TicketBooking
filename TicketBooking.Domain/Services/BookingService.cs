@@ -1,6 +1,7 @@
 ﻿using TicketBooking.Domain.Api.Exceptions;
 using TicketBooking.Domain.Api.Model;
 using TicketBooking.Domain.Api.Ports;
+using TicketBooking.Domain.Discounts;
 using TicketBooking.Domain.Policies.Factories;
 
 namespace TicketBooking.Domain.Services;
@@ -15,7 +16,7 @@ public class BookingService : IBookingService
     private readonly INotificationSender _notifier;
     private readonly IAuditLog _audit;
     private readonly EventPolicyFactoryResolver _policies;
-    private readonly IEnumerable<IDiscountStrategy> _discounts;
+    private readonly DiscountCalculator _discounts;
     private readonly TimeProvider _time;
 
     public BookingService(
@@ -38,7 +39,7 @@ public class BookingService : IBookingService
         _notifier = notifier;
         _audit = audit;
         _policies = new EventPolicyFactoryResolver(policyFactories);
-        _discounts = discounts;
+        _discounts = new DiscountCalculator(discounts);
         _time = time;
     }
 
@@ -58,7 +59,8 @@ public class BookingService : IBookingService
         EnsureWithinSeatLimit(ev, seats.Count);
         EnsureSeatsAvailable(seats);
 
-        var (discountName, rate) = ChooseDiscount(customer, ev, seats.Count, now);
+        var (discountName, rate) = _discounts.ChooseBest(
+            new DiscountContext(customer, ev, seats.Count, now));
         var booking = CreateBooking(customer, ev, seats, discountName, rate, now);
 
         await _bookings.AddAsync(booking);
@@ -108,23 +110,6 @@ public class BookingService : IBookingService
             if (seat.State != SeatState.Available)
                 throw new ConflictException("seat " + seat.Number + " is not available");
         }
-    }
-
-    private (string Name, decimal Rate) ChooseDiscount(Customer customer, Event ev, int seatCount, DateTime now)
-    {
-        var context = new DiscountContext(customer, ev, seatCount, now);
-        var bestName = "NoDiscount";
-        var bestRate = 0m;
-        foreach (var strategy in _discounts)
-        {
-            var rate = strategy.Rate(context);
-            if (rate > bestRate)
-            {
-                bestRate = rate;
-                bestName = strategy.Name;
-            }
-        }
-        return (bestName, bestRate);
     }
 
     private static Booking CreateBooking(Customer customer, Event ev, List<Seat> seats,

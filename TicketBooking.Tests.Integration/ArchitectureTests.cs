@@ -14,7 +14,7 @@ public class ArchitectureTests
     private static IEnumerable<string> NonSystemReferences(Type type)
         => type.Assembly.GetReferencedAssemblies()
             .Select(a => a.Name!)
-            .Where(name => !name.StartsWith("System"));
+            .Where(name => !name.StartsWith("System") && name != "netstandard");   // coverage tools add netstandard
 
     [Test]
     public void DomainApi_References_Nothing()
