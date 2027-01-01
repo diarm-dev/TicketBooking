@@ -151,21 +151,26 @@ public class BookingService : IBookingService
     {
         var booking = await GetBookingOrThrowAsync(bookingId);
         EnsurePending(booking);
+        EnsureNoPaymentInProgress(booking);
 
         var customer = await GetCustomerOrThrowAsync(booking.CustomerId);
-        var payment = Charge(booking, customer, method);
-
         var ev = await GetEventOrThrowAsync(booking.EventId);
-        MarkAsPaid(booking, ev, method, payment.TransactionId, _time.GetUtcNow().UtcDateTime);
+
+        // Claim the booking before charging. Only one request can save the claim, so only one reaches the gateway.
+        // If the gateway throws or the process stops, the result is unknown and the claim stays to prevent a second charge.
+        booking.PaymentMethod = method;
+        await _unitOfWork.SaveChangesAsync();
+
+        var payment = await ChargeAsync(booking, customer, method);
+
+        MarkAsPaid(booking, ev, payment.TransactionId, _time.GetUtcNow().UtcDateTime);
         try
         {
             await _unitOfWork.SaveChangesAsync();
         }
-        catch (ConflictException)
+        catch
         {
-            // Another request paid or cancelled the booking after it was read. Nothing was saved, so give the money back.
-            _gateways.Create(method).Refund(payment.TransactionId ?? "", booking.TotalPrice);
-            _audit.Write("Payment reversed for booking " + booking.Id);
+            await ReversePaymentAsync(booking, ev, method, payment.TransactionId);
             throw;
         }
 
@@ -180,30 +185,72 @@ public class BookingService : IBookingService
             throw new ConflictException("booking is not pending (status: " + booking.Status + ")");
     }
 
-    private PaymentResult Charge(Booking booking, Customer customer, PaymentMethod method)
+    // A pending booking has a payment method only while a payment is being processed.
+    private static void EnsureNoPaymentInProgress(Booking booking)
+    {
+        if (booking.Status == BookingStatus.Pending && booking.PaymentMethod != null)
+            throw new ConflictException("a payment for this booking is already in progress");
+    }
+
+    private async Task<PaymentResult> ChargeAsync(Booking booking, Customer customer, PaymentMethod method)
     {
         var result = _gateways.Create(method).Pay(booking.TotalPrice, customer.Email);
         if (!result.Success)
         {
+            booking.PaymentMethod = null;
+            await _unitOfWork.SaveChangesAsync();
             _audit.Write("Payment failed for booking " + booking.Id);
             throw new PaymentFailedException("payment failed");
         }
         return result;
     }
 
-    private static void MarkAsPaid(Booking booking, Event ev, PaymentMethod method,
-        string? transactionId, DateTime now)
+    // The money was taken but the booking could not be saved: give it back and let the customer try again.
+    private async Task ReversePaymentAsync(Booking booking, Event ev, PaymentMethod method, string? transactionId)
+    {
+        Refund(booking, method, transactionId, booking.TotalPrice);
+        _audit.Write("Payment reversed for booking " + booking.Id);
+
+        booking.Status = BookingStatus.Pending;
+        booking.PaymentMethod = null;
+        booking.TransactionId = null;
+        booking.PaidAt = null;
+        booking.Tickets.Clear();
+        SetSeatStates(booking, ev, SeatState.Reserved);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            // The caller reports the first error. The claim stays in the database, so the booking cannot be charged again.
+            _audit.Write("Payment claim not released for booking " + booking.Id + ": " + ex.GetType().Name);
+        }
+    }
+
+    private void Refund(Booking booking, PaymentMethod method, string? transactionId, decimal amount)
+    {
+        try
+        {
+            _gateways.Create(method).Refund(transactionId ?? "", amount);
+        }
+        catch
+        {
+            _audit.Write("Refund failed for booking " + booking.Id
+                + " transaction=" + transactionId + " amount=" + amount);
+            throw;
+        }
+    }
+
+    private static void MarkAsPaid(Booking booking, Event ev, string? transactionId, DateTime now)
     {
         booking.Status = BookingStatus.Paid;
-        booking.PaymentMethod = method;
         booking.TransactionId = transactionId;
         booking.PaidAt = now;
 
+        SetSeatStates(booking, ev, SeatState.Sold);
         foreach (var item in booking.Items)
         {
-            var seat = ev.Seats.First(s => s.Id == item.SeatId);
-            seat.State = SeatState.Sold;
-
             booking.Tickets.Add(new Ticket
             {
                 Id = Guid.NewGuid(),
@@ -220,6 +267,7 @@ public class BookingService : IBookingService
     {
         var booking = await GetBookingOrThrowAsync(bookingId);
         EnsureNotCancelled(booking);
+        EnsureNoPaymentInProgress(booking);
 
         var customer = await GetCustomerOrThrowAsync(booking.CustomerId);
         var ev = await GetEventOrThrowAsync(booking.EventId);
@@ -228,16 +276,16 @@ public class BookingService : IBookingService
         var wasPaid = booking.Status == BookingStatus.Paid;
         var refund = wasPaid ? CalculateRefund(booking, ev, now) : 0m;
 
-        ReleaseSeats(booking, ev);
+        SetSeatStates(booking, ev, SeatState.Available);
 
         booking.Status = BookingStatus.Cancelled;
         booking.CancelledAt = now;
         booking.RefundAmount = refund;
         await _unitOfWork.SaveChangesAsync();
 
-        // Only the request that saved the cancellation gets here, so the money is returned once.
+        // Only the request that saved the cancellation gets here, so the gateway is asked once.
         if (refund > 0)
-            _gateways.Create((PaymentMethod)booking.PaymentMethod!).Refund(booking.TransactionId ?? "", refund);
+            Refund(booking, (PaymentMethod)booking.PaymentMethod!, booking.TransactionId, refund);
 
         if (wasPaid)
             _notifier.BookingCancelled(customer, booking);
@@ -257,12 +305,12 @@ public class BookingService : IBookingService
         return Math.Round(booking.TotalPrice * rate, 2, MidpointRounding.AwayFromZero);
     }
 
-    private static void ReleaseSeats(Booking booking, Event ev)
+    private static void SetSeatStates(Booking booking, Event ev, SeatState state)
     {
         foreach (var item in booking.Items)
         {
             var seat = ev.Seats.First(s => s.Id == item.SeatId);
-            seat.State = SeatState.Available;
+            seat.State = state;
         }
     }
 
