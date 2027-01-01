@@ -45,7 +45,7 @@
     color-scheme: dark;
   }
   body { @apply min-h-dvh font-sans text-base leading-relaxed antialiased; }
-  h1, h2, h3 { @apply text-balance; }
+  h1, h2, h3 { @apply text-balance wrap-break-word; }
   button, [role='button'], summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--color-cyan-brand); outline-offset: 3px; }

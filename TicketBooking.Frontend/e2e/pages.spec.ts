@@ -87,3 +87,12 @@ for (const [width, height] of [[390, 844], [768, 1024], [1366, 768], [1920, 1080
     expect(problems).toEqual([]);
   });
 }
+
+test('a long event name wraps instead of being cut off', async ({ page, request }) => {
+  const event = await createEvent(request);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/events/${event.id}`);
+  const title = page.getByRole('heading', { level: 1, name: event.name });
+  await expect(title).toBeVisible();
+  expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+});
