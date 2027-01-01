@@ -123,6 +123,19 @@ public class BookingServiceTests
             () => _service.ReserveAsync(customer.Id, ev.Id, seatIds));
     }
 
+    [Test]
+    public async Task ReserveAsync_UnknownEventType_UsesMatchLimit()
+    {
+        var (customer, ev) = await ArrangeAsync(type: (EventType)999);
+        var seatIds = ev.Seats.Take(5).Select(s => s.Id).ToList();
+
+        Assert.ThrowsAsync<ConflictException>(
+            () => _service.ReserveAsync(customer.Id, ev.Id, seatIds));
+
+        var booking = await _service.ReserveAsync(customer.Id, ev.Id, seatIds.Take(4).ToList());
+        Assert.That(booking.Items.Count, Is.EqualTo(4));
+    }
+
 
 
 
@@ -214,6 +227,19 @@ public class BookingServiceTests
     public async Task CancelAsync_PaidMatch_NoRefundButSeatsReleased()
     {
         var (_, ev, booking) = await ReserveBookingAsync(EventType.Match);
+        await _service.PayAsync(booking.Id, PaymentMethod.Card);
+
+        var result = await _service.CancelAsync(booking.Id);
+
+        Assert.That(result.RefundAmount, Is.EqualTo(0m));
+        Assert.That(_gateways.Gateway.RefundCalls, Is.EqualTo(0));
+        Assert.That(ev.Seats.All(s => s.State == SeatState.Available), Is.True);
+    }
+
+    [Test]
+    public async Task CancelAsync_PaidUnknownEventType_NoRefundLikeMatch()
+    {
+        var (_, ev, booking) = await ReserveBookingAsync((EventType)999);
         await _service.PayAsync(booking.Id, PaymentMethod.Card);
 
         var result = await _service.CancelAsync(booking.Id);

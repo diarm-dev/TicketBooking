@@ -1,6 +1,7 @@
 ﻿using TicketBooking.Domain.Api.Exceptions;
 using TicketBooking.Domain.Api.Model;
 using TicketBooking.Domain.Api.Ports;
+using TicketBooking.Domain.Policies.Factories;
 
 namespace TicketBooking.Domain.Services;
 
@@ -13,7 +14,7 @@ public class BookingService : IBookingService
     private readonly IPaymentGatewayFactory _gateways;
     private readonly INotificationSender _notifier;
     private readonly IAuditLog _audit;
-    private readonly IEnumerable<IEventPolicyFactory> _policyFactories;
+    private readonly EventPolicyFactoryResolver _policies;
     private readonly IEnumerable<IDiscountStrategy> _discounts;
     private readonly TimeProvider _time;
 
@@ -36,7 +37,7 @@ public class BookingService : IBookingService
         _gateways = gateways;
         _notifier = notifier;
         _audit = audit;
-        _policyFactories = policyFactories;
+        _policies = new EventPolicyFactoryResolver(policyFactories);
         _discounts = discounts;
         _time = time;
     }
@@ -95,7 +96,7 @@ public class BookingService : IBookingService
 
     private void EnsureWithinSeatLimit(Event ev, int seatCount)
     {
-        var max = GetPolicyFactory(ev).CreateSeatLimitPolicy().MaxSeats;
+        var max = _policies.Resolve(ev.Type).CreateSeatLimitPolicy().MaxSeats;
         if (seatCount > max)
             throw new ConflictException("too many seats for this event type (max " + max + ")");
     }
@@ -253,7 +254,7 @@ public class BookingService : IBookingService
 
     private decimal Refund(Booking booking, Event ev, DateTime now)
     {
-        var rate = GetPolicyFactory(ev).CreateRefundPolicy().RefundRate(ev.Date - now);
+        var rate = _policies.Resolve(ev.Type).CreateRefundPolicy().RefundRate(ev.Date - now);
         var refund = Math.Round(booking.TotalPrice * rate, 2, MidpointRounding.AwayFromZero);
 
         if (refund > 0)
@@ -277,12 +278,6 @@ public class BookingService : IBookingService
 
     public Task<Booking> GetByIdAsync(Guid bookingId)
         => GetBookingOrThrowAsync(bookingId);
-
-    private IEventPolicyFactory GetPolicyFactory(Event ev)
-    {
-        return _policyFactories.FirstOrDefault(f => f.Type == ev.Type)
-            ?? throw new InvalidOperationException("no policy factory for " + ev.Type);
-    }
 
     private async Task<Booking> GetBookingOrThrowAsync(Guid bookingId)
     {
