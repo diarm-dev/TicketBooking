@@ -172,9 +172,9 @@ public class RestAdapterTests
 
     // ---------- invalid bodies ----------
 
-    [TestCase("/api/events", """{"name":"","venue":"Arena"}""")]
+    [TestCase("/api/events", """{"name":null,"venue":"Arena"}""")]
     [TestCase("/api/events", """{"name":"A","venue":"B","type":"Opera"}""")]
-    [TestCase("/api/customers", """{"fullName":"Era"}""")]
+    [TestCase("/api/customers", """{"fullName":"Era","email":null}""")]
     [TestCase("/api/customers", "{not json")]
     [TestCase("/api/bookings", """{"seatIds":null}""")]
     [TestCase("/api/bookings/11111111-1111-1111-1111-111111111111/pay", """{"method":"Bitcoin"}""")]
@@ -183,6 +183,22 @@ public class RestAdapterTests
         var response = await _client.PostAsync(url, RawJson(body));
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    // V1 answers missing or blank names with {"error": "..."}, not with ASP.NET's ProblemDetails,
+    // so these requests must reach the service instead of failing model validation.
+    [TestCase("/api/events", "{}")]
+    [TestCase("/api/events", """{"name":" ","venue":"Arena"}""")]
+    [TestCase("/api/customers", "{}")]
+    [TestCase("/api/customers", """{"fullName":"","email":""}""")]
+    public async Task Post_MissingOrBlankText_LeavesValidationToService(string url, string body)
+    {
+        _services.Failure = new ValidationException("rejected by service");
+
+        var response = await _client.PostAsync(url, RawJson(body));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(await response.Content.ReadAsStringAsync(), Is.EqualTo("""{"error":"rejected by service"}"""));
     }
 
     // ---------- exception mapping ----------
