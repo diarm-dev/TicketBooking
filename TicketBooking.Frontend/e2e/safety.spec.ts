@@ -106,8 +106,10 @@ test('the pages are fully translated to English', async ({ page, request }, info
   for (const path of ['/', '/events', `/events/${event.id}`, `/events/${event.id}/seats`, '/register', '/bookings', '/tickets', '/management', '/credits']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
-    const text = await page.locator('body').innerText();
-    // Albanian letters may appear only in names that come from the data.
+    let text = await page.locator('body').innerText();
+    // Other tests add events with Albanian names while this one runs; names are data, not labels.
+    const events: { name: string }[] = await (await request.get('/api/events')).json();
+    for (const item of events) text = text.replaceAll(item.name, '');
     expect(text.match(/[ëç]/gi) ?? [], path).toEqual([]);
   }
 });
