@@ -23,6 +23,10 @@ public sealed class UnitOfWork : IUnitOfWork
         {
             await _db.SaveChangesAsync();
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("the data was changed by another request, try again");
+        }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
             throw new ConflictException("a record with the same unique value already exists");

@@ -11,7 +11,8 @@ public sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.Property(b => b.Id).ValueGeneratedNever();
 
         // V1 stored the status as text ("Pending", "Paid", "Cancelled").
-        builder.Property(b => b.Status).HasConversion<string>();
+        // As a concurrency token it also stops two payments or cancellations of one booking.
+        builder.Property(b => b.Status).HasConversion<string>().IsConcurrencyToken();
 
         builder.HasMany(b => b.Items).WithOne().HasForeignKey(i => i.BookingId);
         builder.HasMany(b => b.Tickets).WithOne().HasForeignKey(t => t.BookingId);

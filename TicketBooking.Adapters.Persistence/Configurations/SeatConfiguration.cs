@@ -11,5 +11,8 @@ public sealed class SeatConfiguration : IEntityTypeConfiguration<Seat>
     public void Configure(EntityTypeBuilder<Seat> builder)
     {
         builder.Property(s => s.Id).ValueGeneratedNever();
+
+        // UPDATE ... WHERE State = <the state that was read>: of two requests for one seat only one succeeds.
+        builder.Property(s => s.State).IsConcurrencyToken();
     }
 }

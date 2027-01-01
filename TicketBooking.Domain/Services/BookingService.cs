@@ -157,7 +157,17 @@ public class BookingService : IBookingService
 
         var ev = await GetEventOrThrowAsync(booking.EventId);
         MarkAsPaid(booking, ev, method, payment.TransactionId, _time.GetUtcNow().UtcDateTime);
-        await _unitOfWork.SaveChangesAsync();
+        try
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
+        catch (ConflictException)
+        {
+            // Another request paid or cancelled the booking after it was read. Nothing was saved, so give the money back.
+            _gateways.Create(method).Refund(payment.TransactionId ?? "", booking.TotalPrice);
+            _audit.Write("Payment reversed for booking " + booking.Id);
+            throw;
+        }
 
         _notifier.BookingConfirmed(customer, booking);
         _audit.Write("Booking paid " + booking.Id + " via " + method);
@@ -216,7 +226,7 @@ public class BookingService : IBookingService
         var now = _time.GetUtcNow().UtcDateTime;
 
         var wasPaid = booking.Status == BookingStatus.Paid;
-        var refund = wasPaid ? Refund(booking, ev, now) : 0m;
+        var refund = wasPaid ? CalculateRefund(booking, ev, now) : 0m;
 
         ReleaseSeats(booking, ev);
 
@@ -224,6 +234,10 @@ public class BookingService : IBookingService
         booking.CancelledAt = now;
         booking.RefundAmount = refund;
         await _unitOfWork.SaveChangesAsync();
+
+        // Only the request that saved the cancellation gets here, so the money is returned once.
+        if (refund > 0)
+            _gateways.Create((PaymentMethod)booking.PaymentMethod!).Refund(booking.TransactionId ?? "", refund);
 
         if (wasPaid)
             _notifier.BookingCancelled(customer, booking);
@@ -237,17 +251,10 @@ public class BookingService : IBookingService
             throw new ConflictException("booking is already cancelled");
     }
 
-    private decimal Refund(Booking booking, Event ev, DateTime now)
+    private decimal CalculateRefund(Booking booking, Event ev, DateTime now)
     {
         var rate = _policies.Resolve(ev.Type).CreateRefundPolicy().RefundRate(ev.Date - now);
-        var refund = Math.Round(booking.TotalPrice * rate, 2, MidpointRounding.AwayFromZero);
-
-        if (refund > 0)
-        {
-            var method = (PaymentMethod)booking.PaymentMethod!;
-            _gateways.Create(method).Refund(booking.TransactionId ?? "", refund);
-        }
-        return refund;
+        return Math.Round(booking.TotalPrice * rate, 2, MidpointRounding.AwayFromZero);
     }
 
     private static void ReleaseSeats(Booking booking, Event ev)
