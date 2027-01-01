@@ -12,4 +12,11 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\TicketBooking.Domain\TicketBooking.Domain.csproj" />
+    <ProjectReference Include="..\TicketBooking.Adapters.Rest\TicketBooking.Adapters.Rest.csproj" />
+    <ProjectReference Include="..\TicketBooking.Adapters.Persistence\TicketBooking.Adapters.Persistence.csproj" />
+    <ProjectReference Include="..\TicketBooking.Adapters.Infrastructure\TicketBooking.Adapters.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>
