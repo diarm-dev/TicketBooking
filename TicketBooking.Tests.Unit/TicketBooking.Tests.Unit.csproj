@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\TicketBooking.Adapters.Infrastructure\TicketBooking.Adapters.Infrastructure.csproj" />
     <ProjectReference Include="..\TicketBooking.Domain.Api\TicketBooking.Domain.Api.csproj" />
     <ProjectReference Include="..\TicketBooking.Domain\TicketBooking.Domain.csproj" />
   </ItemGroup>
