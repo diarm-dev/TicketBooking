@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 // The tests start their own backend with a new temporary database and a production build of the frontend,
 // so they never touch the demo database and can run while the demo is open.
 const BACKEND = 'http://localhost:5275';
+const BACKEND_OUTPUT = 'node_modules/.cache/e2e-backend';
 const FRONTEND = 'http://localhost:5183';
 // Playwright loads this file again in every worker; the variable keeps one database for the whole run.
 process.env.E2E_DATABASE ??= join(tmpdir(), `ticketbooking-e2e-${Date.now()}.db`);
@@ -24,7 +25,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'dotnet run -c Release --no-launch-profile --project ../TicketBooking.Bootstrap',
+      // A separate output folder, because Windows locks the files of a running demo backend.
+      command: `dotnet build ../TicketBooking.Bootstrap -c Release -v quiet --nologo -o ${BACKEND_OUTPUT} && dotnet ${BACKEND_OUTPUT}/TicketBooking.Bootstrap.dll`,
       url: `${BACKEND}/api/events`,
       timeout: 90_000,
       env: { ASPNETCORE_URLS: BACKEND, ConnectionStrings__Default: `Data Source=${process.env.E2E_DATABASE}` },
