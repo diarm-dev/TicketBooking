@@ -3,6 +3,9 @@
 React frontend for the TicketBooking REST API. It is a separate presentation layer: it talks to
 `TicketBooking.Bootstrap` only over HTTP and contains no booking, discount or refund calculations.
 
+This is an optional demo, not part of the official project plan. It has no login, every payment is simulated and
+the QR codes are not checked anywhere. Do not use it with real customer data.
+
 ## Run everything (Windows)
 
 From the repository root:
@@ -73,3 +76,5 @@ Copy `.env.example` to `.env` only if the defaults do not fit.
 - The seat limits and refund tables on screen are copies of the domain policies. The backend always decides.
 
 Photo sources and licences are in `src/assets/photo-credits.json` and on the `/credits` page.
+
+The code and tests were written with the help of Claude (AI) under the direction of Rinor Kabashi.
